@@ -1,6 +1,7 @@
 import type {
   FrameworkResponse,
   PipelineResponse,
+  PositiveStackResponse,
   ScreenResponse,
   SectorsResponse,
   StockDetailResponse,
@@ -68,6 +69,10 @@ export function runPipeline(strategy: StrategyId, refresh = false) {
 
 export function fetchStock(symbol: string, strategy: StrategyId = 'buy_hold') {
   return request<StockDetailResponse>(`/api/stock/${symbol}?strategy=${strategy}`)
+}
+
+export function fetchPositiveStack() {
+  return request<PositiveStackResponse>('/api/positive-stack')
 }
 
 export function csvUrl(strategy: StrategyId, limit = 25, minScore = 55) {

@@ -11,14 +11,14 @@ export function HomePage() {
           starting from the economy and government priorities, not from random tickers.
         </p>
         <div className="cta-row">
-          <Link className="btn btn-primary" to="/sectors">
+          <Link className="btn btn-primary" to="/positive-stack">
+            Macro → Technical stack
+          </Link>
+          <Link className="btn btn-ghost" to="/sectors">
             View booming sectors
           </Link>
           <Link className="btn btn-ghost" to="/screener">
             Open screener
-          </Link>
-          <Link className="btn btn-ghost" to="/pipeline">
-            Run 3-stage pipeline
           </Link>
         </div>
       </section>

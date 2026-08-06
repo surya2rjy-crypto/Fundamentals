@@ -174,3 +174,82 @@ export interface StockDetailResponse {
   strategy: StrategyMeta
   checklist_hints: Record<string, string[]>
 }
+
+export interface PositiveSectorCard {
+  id: string
+  name: string
+  tier: number
+  growth_probability: number
+  horizon: string
+  why_positive: string
+  drivers: string[]
+  validations: string[]
+  risks_to_watch: string[]
+  example_symbols: string[]
+  linked_policies: Policy[]
+  stack_status: Record<string, string>
+  next_actions: string[]
+}
+
+export interface PositiveGate {
+  gate: string
+  positive: string
+  why: string
+}
+
+export interface PositiveStackResponse {
+  title: string
+  subtitle: string
+  horizon: string
+  thesis: string
+  rule: string
+  steps: Array<{
+    id: string
+    order: number
+    title: string
+    short: string
+    question: string
+  }>
+  layers: {
+    macro: {
+      status: string
+      headline: string
+      points: MacroPoint[]
+      warning: string
+    }
+    government: {
+      status: string
+      headline: string
+      policies: Policy[]
+      checklist: string[]
+    }
+    sector: {
+      status: string
+      headline: string
+      count: number
+      tier1_count: number
+      tier2_count: number
+      sectors: PositiveSectorCard[]
+    }
+    fundamentals: {
+      status: string
+      headline: string
+      gates: PositiveGate[]
+      buy_hold_checklist: string[]
+      multibagger_checklist: string[]
+    }
+    valuation: {
+      status: string
+      headline: string
+      gates: PositiveGate[]
+    }
+    technical: {
+      status: string
+      headline: string
+      gates: PositiveGate[]
+      swing_checklist: string[]
+    }
+  }
+  decision_flow: string[]
+  disclaimer: string
+}

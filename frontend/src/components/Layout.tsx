@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 
 const LINKS = [
   { to: '/', label: 'Home', end: true },
+  { to: '/positive-stack', label: 'Macro→Technical' },
   { to: '/framework', label: 'Framework' },
   { to: '/sectors', label: 'Sectors 1–3Y' },
   { to: '/screener', label: 'Screener' },

@@ -4,6 +4,7 @@ import { ChecklistsPage } from './pages/ChecklistsPage'
 import { FrameworkPage } from './pages/FrameworkPage'
 import { HomePage } from './pages/HomePage'
 import { PipelinePage } from './pages/PipelinePage'
+import { PositiveStackPage } from './pages/PositiveStackPage'
 import { ScorecardPage } from './pages/ScorecardPage'
 import { ScreenerPage } from './pages/ScreenerPage'
 import { SectorsPage } from './pages/SectorsPage'
@@ -15,6 +16,7 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
+          <Route path="positive-stack" element={<PositiveStackPage />} />
           <Route path="framework" element={<FrameworkPage />} />
           <Route path="sectors" element={<SectorsPage />} />
           <Route path="screener" element={<ScreenerPage />} />

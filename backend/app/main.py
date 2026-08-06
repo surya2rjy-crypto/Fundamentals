@@ -18,6 +18,7 @@ from .models import (
 )
 from .scorecard import scorecard_meta
 from .screener import list_strategies, run_pipeline, run_screen
+from .positive_stack import build_positive_stack, get_positive_sector_detail
 from .sectors import (
     CHECKLISTS,
     GOVERNMENT_POLICIES,
@@ -108,6 +109,24 @@ def checklists():
 @app.get("/api/scorecard")
 def scorecard():
     return scorecard_meta()
+
+
+@app.get("/api/positive-stack")
+def positive_stack():
+    """Full Macro → Government → Sector → Fundamentals → Valuation → Technical
+    stack with only positively aligned sectors and positive gates."""
+    return build_positive_stack()
+
+
+@app.get("/api/positive-stack/sectors/{sector_id}")
+def positive_stack_sector(sector_id: str):
+    detail = get_positive_sector_detail(sector_id)
+    if detail is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Sector not in the positive macro+government+sector filter",
+        )
+    return detail
 
 
 @app.get("/api/universe", response_model=list[UniverseItem])
