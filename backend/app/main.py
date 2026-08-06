@@ -88,3 +88,60 @@ def stock_detail(symbol: str):
 def cache_clear():
     clear_cache()
     return {"cleared": True}
+
+
+@app.get("/api/screen/{strategy}/csv")
+def screen_csv(
+    strategy: StrategyType,
+    limit: int = Query(25, ge=5, le=100),
+    min_score: float = Query(55, ge=0, le=100),
+):
+    from fastapi.responses import PlainTextResponse
+
+    result = run_screen(
+        ScreenRequest(strategy=strategy, limit=limit, min_score=min_score, refresh=False)
+    )
+    headers = [
+        "rank",
+        "symbol",
+        "name",
+        "sector",
+        "price",
+        "market_cap_cr",
+        "pe",
+        "roe",
+        "revenue_growth",
+        "earnings_growth",
+        "debt_to_equity",
+        "score",
+        "verdict",
+        "reasons",
+    ]
+    lines = [",".join(headers)]
+    for row in result.results:
+        m = row.metrics
+        reasons = "; ".join(row.score.reasons).replace(",", " ")
+        values = [
+            str(row.rank),
+            m.symbol,
+            f'"{m.name}"',
+            m.sector,
+            _csv(m.price),
+            _csv(m.market_cap_cr),
+            _csv(m.pe),
+            _csv(m.roe),
+            _csv(m.revenue_growth),
+            _csv(m.earnings_growth),
+            _csv(m.debt_to_equity),
+            _csv(row.score.total),
+            row.verdict,
+            f'"{reasons}"',
+        ]
+        lines.append(",".join(values))
+    return PlainTextResponse("\n".join(lines) + "\n", media_type="text/csv")
+
+
+def _csv(value) -> str:
+    if value is None:
+        return ""
+    return str(value)

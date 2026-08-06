@@ -89,7 +89,12 @@ def passes_hard_filters(strategy: StrategyType, m) -> bool:
         return True
 
     if strategy == StrategyType.MULTIBAGGER:
-        if m.market_cap_cr is not None and m.market_cap_cr > 150000:
+        # Keep asymmetric runway — mega-caps rarely deliver fresh multibaggers.
+        if m.market_cap_cr is not None and m.market_cap_cr > 100000:
+            return False
+        if m.market_cap_cr is not None and m.market_cap_cr < 1500:
+            return False
+        if m.earnings_growth is not None and m.earnings_growth < -5:
             return False
         growth_ok = False
         if m.revenue_growth is not None and m.revenue_growth >= 8:
@@ -98,6 +103,14 @@ def passes_hard_filters(strategy: StrategyType, m) -> bool:
             growth_ok = True
         # Keep names with missing growth if ROE is strong (data gaps)
         if not growth_ok and (m.roe is None or m.roe < 15):
+            return False
+        # Require at least one fundamental anchor when Yahoo data is sparse
+        if (
+            m.roe is None
+            and m.pe is None
+            and m.revenue_growth is None
+            and m.earnings_growth is None
+        ):
             return False
         return True
 
