@@ -12,6 +12,13 @@ This is a research aid with transparent scoring — **not investment advice**.
 
 ---
 
+## Windows laptop users
+
+Follow the full guide: **[docs/WINDOWS_SETUP.md](docs/WINDOWS_SETUP.md)**  
+(Install Python + Node → start backend → start frontend → open browser.)
+
+---
+
 ## Quick start
 
 ### Backend (FastAPI)
