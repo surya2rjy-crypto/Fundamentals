@@ -1,32 +1,45 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { exportCsvUrl, fetchStressTest, fetchThemes } from '../api'
-import type { StressTestResult, ThemeId } from '../types'
+import { exportCsvUrl, fetchThemes, runScreen } from '../api'
+import type { ScreenedStock, ThemeId } from '../types'
 import { formatNumber, formatPct, gateClass, scoreTone, themeLabel } from '../utils'
 
 export default function StressTestPage() {
   const [minScore, setMinScore] = useState(7)
-  const [theme, setTheme] = useState<string>('')
-  const [refresh, setRefresh] = useState(false)
+  const [minPromoter, setMinPromoter] = useState(55)
+  const [minFii, setMinFii] = useState(5)
+  const [theme, setTheme] = useState('')
+  const [requireGates, setRequireGates] = useState(true)
+  const [policyOnly, setPolicyOnly] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [results, setResults] = useState<StressTestResult[]>([])
-  const [generatedAt, setGeneratedAt] = useState<string>('')
+  const [results, setResults] = useState<ScreenedStock[]>([])
+  const [meta, setMeta] = useState({ fetched: 0, passed: 0, universe: 0, at: '' })
   const [themes, setThemes] = useState<Array<{ id: ThemeId; title: string }>>([])
 
-  async function run(opts?: { refreshLive?: boolean }) {
+  async function run(refresh = false) {
     setLoading(true)
     setError(null)
     try {
-      const data = await fetchStressTest({
+      const data = await runScreen({
         minScore,
-        refresh: opts?.refreshLive ?? refresh,
+        limit: 40,
         theme: theme || undefined,
+        refresh,
+        requireAllHardGates: requireGates,
+        minPromoter,
+        minFii,
+        policyThemesOnly: policyOnly,
       })
       setResults(data.results)
-      setGeneratedAt(data.generated_at)
+      setMeta({
+        fetched: data.fetched,
+        passed: data.passed_gates,
+        universe: data.universe_size,
+        at: data.generated_at,
+      })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Stress-test failed')
+      setError(err instanceof Error ? err.message : 'Screen failed')
     } finally {
       setLoading(false)
     }
@@ -36,7 +49,7 @@ export default function StressTestPage() {
     fetchThemes()
       .then((res) => setThemes(res.themes.map((t) => ({ id: t.id, title: t.title }))))
       .catch(() => undefined)
-    void run()
+    void run(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -44,13 +57,13 @@ export default function StressTestPage() {
     <div className="shell section">
       <div className="section-head">
         <div>
-          <h2>Q10 stress-test</h2>
+          <h2>Live Q10 screen</h2>
           <p>
-            Weighted score across 50+ parameters with hard gates for promoter, FII/DII,
-            results, governance and policy alignment.
+            Pulls Screener.in promoter/FII/DII + quarterly growth and Yahoo quotes, then applies
+            your hard gates. Re-run anytime — output tracks fresh filings.
           </p>
         </div>
-        <a className="btn btn-ghost" href={exportCsvUrl(false)}>
+        <a className="btn btn-ghost" href={exportCsvUrl(minScore)}>
           Export CSV
         </a>
       </div>
@@ -69,9 +82,33 @@ export default function StressTestPage() {
           />
         </div>
         <div className="field">
+          <label htmlFor="minPromoter">Min promoter %</label>
+          <input
+            id="minPromoter"
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            value={minPromoter}
+            onChange={(e) => setMinPromoter(Number(e.target.value))}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="minFii">Min FII %</label>
+          <input
+            id="minFii"
+            type="number"
+            min={0}
+            max={100}
+            step={0.5}
+            value={minFii}
+            onChange={(e) => setMinFii(Number(e.target.value))}
+          />
+        </div>
+        <div className="field">
           <label htmlFor="theme">Theme</label>
           <select id="theme" value={theme} onChange={(e) => setTheme(e.target.value)}>
-            <option value="">All themes</option>
+            <option value="">All</option>
             {themes.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -80,24 +117,39 @@ export default function StressTestPage() {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="refresh">Live quotes</label>
+          <label htmlFor="gates">Hard gates</label>
           <select
-            id="refresh"
-            value={refresh ? 'yes' : 'no'}
-            onChange={(e) => setRefresh(e.target.value === 'yes')}
+            id="gates"
+            value={requireGates ? 'yes' : 'no'}
+            onChange={(e) => setRequireGates(e.target.value === 'yes')}
           >
-            <option value="no">Cached / on-demand</option>
-            <option value="yes">Force refresh</option>
+            <option value="yes">Require all (pass/soft)</option>
+            <option value="no">Score only</option>
           </select>
         </div>
-        <button className="btn btn-primary" type="button" onClick={() => void run({ refreshLive: refresh })} disabled={loading}>
-          {loading ? 'Running…' : 'Run stress-test'}
+        <div className="field">
+          <label htmlFor="policy">Policy themes</label>
+          <select
+            id="policy"
+            value={policyOnly ? 'yes' : 'no'}
+            onChange={(e) => setPolicyOnly(e.target.value === 'yes')}
+          >
+            <option value="yes">Core themes only</option>
+            <option value="no">Any theme</option>
+          </select>
+        </div>
+        <button className="btn btn-primary" type="button" disabled={loading} onClick={() => void run(false)}>
+          {loading ? 'Running…' : 'Run screen'}
+        </button>
+        <button className="btn btn-ghost" type="button" disabled={loading} onClick={() => void run(true)}>
+          Force refresh
         </button>
       </div>
 
-      {generatedAt && (
-        <p className="muted" style={{ marginTop: 0 }}>
-          Generated {new Date(generatedAt).toLocaleString()} · {results.length} names
+      {meta.at && (
+        <p className="muted">
+          {new Date(meta.at).toLocaleString()} · universe {meta.universe} · fetched {meta.fetched} ·
+          gate-passers {meta.passed} · shown {results.length}
         </p>
       )}
       {error && <div className="error">{error}</div>}
@@ -110,10 +162,11 @@ export default function StressTestPage() {
               <th>Theme</th>
               <th>Score</th>
               <th>Gates</th>
-              <th>Probability</th>
+              <th>Promoter</th>
+              <th>FII / Δ</th>
+              <th>DII Δ</th>
+              <th>Rev / PAT</th>
               <th>Price</th>
-              <th>MCap (Cr)</th>
-              <th>ROE</th>
             </tr>
           </thead>
           <tbody>
@@ -140,10 +193,15 @@ export default function StressTestPage() {
                     {row.gates_passed}/{row.gates_total}
                   </span>
                 </td>
-                <td>{row.multibagger_probability}</td>
-                <td>{formatNumber(row.live.price, 2)}</td>
-                <td>{formatNumber(row.live.market_cap_cr, 0)}</td>
-                <td>{formatPct(row.live.roe)}</td>
+                <td>{formatPct(row.stock.promoter_pct)}</td>
+                <td>
+                  {formatPct(row.stock.fii_pct)} / {row.stock.fii_change_qoq?.toFixed(2) ?? '—'}
+                </td>
+                <td>{row.stock.dii_change_qoq?.toFixed(2) ?? '—'}</td>
+                <td>
+                  {formatPct(row.stock.revenue_growth_yoy)} / {formatPct(row.stock.pat_growth_yoy)}
+                </td>
+                <td>{formatNumber(row.stock.price, 2)}</td>
               </tr>
             ))}
           </tbody>

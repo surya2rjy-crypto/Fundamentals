@@ -1,4 +1,4 @@
-"""Pydantic models for Q10 Multibagger Desk."""
+"""Models for the live Q10 multibagger screener."""
 
 from __future__ import annotations
 
@@ -25,13 +25,6 @@ class GateStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class Conviction(str, Enum):
-    FIVE = "5"
-    FOUR_HALF = "4.5"
-    FOUR = "4"
-    WATCH = "watch"
-
-
 class ParamCategory(str, Enum):
     RESULTS = "results"
     OWNERSHIP = "ownership"
@@ -46,58 +39,11 @@ class ParamCategory(str, Enum):
     MULTIBAGGER = "multibagger"
 
 
-class ParameterDef(BaseModel):
-    id: str
+class LiveStock(BaseModel):
+    symbol: str
     name: str
-    category: ParamCategory
-    description: str
-    weight: float = 1.0
-    hard_gate: bool = False
-
-
-class ParameterScore(BaseModel):
-    id: str
-    name: str
-    category: ParamCategory
-    score: float = Field(..., ge=0, le=10)
-    weight: float = 1.0
-    note: str = ""
-    hard_gate: bool = False
-    gate_status: GateStatus = GateStatus.UNKNOWN
-
-
-class CategoryScore(BaseModel):
-    category: ParamCategory
-    label: str
-    score: float = Field(..., ge=0, le=10)
-    max_score: float = 10
-    parameter_count: int
-    parameters: list[ParameterScore]
-
-
-class OwnershipSnapshot(BaseModel):
-    promoter_pct: Optional[float] = None
-    fii_pct: Optional[float] = None
-    dii_pct: Optional[float] = None
-    promoter_change_qoq: Optional[float] = None
-    fii_change_qoq: Optional[float] = None
-    dii_change_qoq: Optional[float] = None
-    promoter_pledge_pct: Optional[float] = None
-    notes: str = ""
-
-
-class ResultsSnapshot(BaseModel):
-    quarter_label: str = "Q1 FY27"
-    revenue_growth_yoy: Optional[float] = None
-    ebitda_growth_yoy: Optional[float] = None
-    pat_growth_yoy: Optional[float] = None
-    ebitda_margin: Optional[float] = None
-    order_book_comment: str = ""
-    guidance_comment: str = ""
-    results_grade: str = "Good"  # Excellent | Strong | Good
-
-
-class LiveMetrics(BaseModel):
+    sector: str
+    theme: ThemeId
     price: Optional[float] = None
     market_cap_cr: Optional[float] = None
     pe: Optional[float] = None
@@ -105,15 +51,24 @@ class LiveMetrics(BaseModel):
     roe: Optional[float] = None
     debt_to_equity: Optional[float] = None
     profit_margin: Optional[float] = None
-    revenue_growth: Optional[float] = None
-    earnings_growth: Optional[float] = None
     free_cashflow_cr: Optional[float] = None
-    dividend_yield: Optional[float] = None
-    week52_high: Optional[float] = None
-    week52_low: Optional[float] = None
-    beta: Optional[float] = None
-    fetched: bool = False
-    error: Optional[str] = None
+    revenue_growth_yoy: Optional[float] = None
+    ebitda_growth_yoy: Optional[float] = None
+    pat_growth_yoy: Optional[float] = None
+    ebitda_margin: Optional[float] = None
+    results_grade: str = "Unknown"
+    latest_quarter: Optional[str] = None
+    promoter_pct: Optional[float] = None
+    fii_pct: Optional[float] = None
+    dii_pct: Optional[float] = None
+    promoter_change_qoq: Optional[float] = None
+    fii_change_qoq: Optional[float] = None
+    dii_change_qoq: Optional[float] = None
+    shareholding_as_of: Optional[str] = None
+    insider_pct_yahoo: Optional[float] = None
+    institution_pct_yahoo: Optional[float] = None
+    data_ok: bool = False
+    data_notes: list[str] = Field(default_factory=list)
 
 
 class HardGateResult(BaseModel):
@@ -123,51 +78,56 @@ class HardGateResult(BaseModel):
     value: str
     requirement: str
     detail: str = ""
+    live: bool = True
 
 
-class StockProfile(BaseModel):
+class CategoryScore(BaseModel):
+    category: ParamCategory
+    label: str
+    score: float
+    detail: str = ""
+
+
+class ScreenedStock(BaseModel):
+    rank: int
     symbol: str
     name: str
-    nse_ticker: str
     sector: str
     theme: ThemeId
-    conviction: Conviction
-    stars: float = Field(..., ge=0, le=5)
-    thesis: str
-    macro_tailwind: str
-    policy_drivers: list[str] = Field(default_factory=list)
-    ownership: OwnershipSnapshot
-    results: ResultsSnapshot
-    management_quality: str
-    con_call_outlook: str
-    governance_note: str
-    red_flags: list[str] = Field(default_factory=list)
-    competitive_moat: str
-    growth_runway_yrs: str = "2–5"
-    why_multibagger: str
-    risks: list[str] = Field(default_factory=list)
-    in_top10: bool = False
-    top10_rank: Optional[int] = None
-
-
-class StressTestResult(BaseModel):
-    symbol: str
-    name: str
-    theme: ThemeId
-    stars: float
-    conviction: Conviction
-    overall_score: float = Field(..., ge=0, le=10)
-    grade: str  # 10/10, 9/10, etc.
+    overall_score: float
+    grade: str
     gates_passed: int
     gates_total: int
     hard_gates: list[HardGateResult]
     categories: list[CategoryScore]
-    parameter_count: int
-    live: LiveMetrics
-    thesis: str
-    red_flags: list[str]
-    multibagger_probability: str  # High | Medium-High | Medium | Speculative
-    summary: str
+    stock: LiveStock
+    multibagger_probability: str
+    why: str
+    fails: list[str] = Field(default_factory=list)
+
+
+class ScreenRequest(BaseModel):
+    min_score: float = Field(default=7.0, ge=0, le=10)
+    limit: int = Field(default=25, ge=5, le=100)
+    theme: Optional[ThemeId] = None
+    require_all_hard_gates: bool = True
+    allow_soft_pass: bool = True
+    min_promoter: float = Field(default=55.0, ge=0, le=100)
+    min_fii: float = Field(default=5.0, ge=0, le=100)
+    refresh: bool = False
+    policy_themes_only: bool = True
+
+
+class ScreenResponse(BaseModel):
+    generated_at: str
+    universe_size: int
+    fetched: int
+    screened: int
+    passed_gates: int
+    criteria: list[str]
+    results: list[ScreenedStock]
+    disclaimer: str
+    data_as_of_note: str
 
 
 class ThemeMeta(BaseModel):
@@ -175,25 +135,7 @@ class ThemeMeta(BaseModel):
     title: str
     headline: str
     policy_backdrop: str
-    positive_points: list[str]
-    best_names: list[str]
     structural_drivers: list[str]
-
-
-class WatchlistItem(BaseModel):
-    rank: int
-    symbol: str
-    name: str
-    sector: str
-    theme: ThemeId
-    stars: float
-    results_grade: str
-    promoter_pct: Optional[float]
-    fii_pct: Optional[float]
-    dii_change: Optional[float]
-    overall_score: Optional[float] = None
-    grade: Optional[str] = None
-    multibagger_probability: Optional[str] = None
 
 
 class DeskSummary(BaseModel):
@@ -201,27 +143,9 @@ class DeskSummary(BaseModel):
     tagline: str
     criteria: list[str]
     parameter_count: int
-    watchlist_count: int
+    universe_size: int
     theme_count: int
-    highest_conviction: list[str]
-    top10: list[str]
-    disclaimer: str
-
-
-class StressTestRequest(BaseModel):
-    symbols: Optional[list[str]] = None
-    min_score: float = Field(default=7.0, ge=0, le=10)
-    require_hard_gates: bool = True
-    refresh: bool = False
-    theme: Optional[ThemeId] = None
-
-
-class StressTestResponse(BaseModel):
-    generated_at: str
-    criteria_summary: list[str]
-    parameter_count: int
-    screened: int
-    results: list[StressTestResult]
+    mode: str
     disclaimer: str
 
 
@@ -229,7 +153,16 @@ class HealthResponse(BaseModel):
     status: str
     product: str
     universe_size: int
-    parameter_count: int
+    cache_entries: int
+
+
+class ParameterDef(BaseModel):
+    id: str
+    name: str
+    category: ParamCategory
+    description: str
+    weight: float = 1.0
+    hard_gate: bool = False
 
 
 class ErrorBody(BaseModel):

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { fetchThemes } from '../api'
 import type { ThemeMeta } from '../types'
 
@@ -17,10 +16,10 @@ export default function ThemesPage() {
     <div className="shell section">
       <div className="section-head">
         <div>
-          <h2>Structural themes</h2>
+          <h2>Policy themes</h2>
           <p>
-            Defence, power infrastructure, electronics manufacturing and battery materials —
-            where government policy, capex and domestic manufacturing align.
+            Theme tags classify the screening universe for the policy-tailwind gate. Stocks are not
+            pre-picked here — the live screen decides who qualifies.
           </p>
         </div>
       </div>
@@ -33,20 +32,11 @@ export default function ThemesPage() {
             <h3>{theme.title}</h3>
             <p>{theme.headline}</p>
             <p className="muted">{theme.policy_backdrop}</p>
-            <h4 style={{ marginBottom: '0.4rem' }}>Positive points</h4>
-            <ul className="criteria-list">
-              {theme.positive_points.map((p) => (
-                <li key={p}>
-                  <span className="check">✓</span>
-                  <span>{p}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="chip-row" style={{ marginTop: '0.9rem' }}>
-              {theme.best_names.map((sym) => (
-                <Link key={sym} className="chip" to={`/stock/${sym}`}>
-                  {sym}
-                </Link>
+            <div className="chip-row">
+              {theme.structural_drivers.map((d) => (
+                <span key={d} className="chip">
+                  {d}
+                </span>
               ))}
             </div>
           </article>

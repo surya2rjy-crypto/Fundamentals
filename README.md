@@ -1,63 +1,45 @@
-# Q10 Multibagger Desk
+# Q10 Multibagger Desk — Live Screener
 
-Independent research desk that stress-tests Indian equities for **quality multibagger** potential — not a generic quarterly-results screener.
+Dynamic Indian equity screener. **Reference stock lists are not the output.**
 
-Built on a separate branch from earlier NiveshLens work. Do not merge those versions into this product.
+Each run pulls fresh public data and applies your hard gates. When shareholding or quarterly results change, the ranked list changes.
 
-## Research mandate (all required)
+## Hard gates (live)
 
-1. Strong Q1 FY27 results (Revenue, EBITDA, PAT, Order Book / Guidance)
-2. FII holding >5% **or** meaningful increase
-3. DII holding increasing
-4. Promoter holding >55% (soft-pass only for exceptional quality slightly below)
-5. Positive conference-call outlook
-6. Government policy tailwinds
-7. Strong balance sheet & cash generation
-8. No major governance / promoter red flags
-9. Credible 2–5 year compound opportunity
+| Gate | Live source |
+| --- | --- |
+| Revenue / PAT growth | Screener.in quarterly tables (YoY) |
+| Promoter ≥ 55% | Screener.in shareholding |
+| FII ≥ 5% or QoQ ↑ | Screener.in shareholding |
+| DII QoQ ↑ | Screener.in shareholding |
+| Policy theme | Universe theme tag (defence / power / EMS / specialty chem) |
+| Balance sheet | Yahoo Finance D/E + FCF |
+| Governance | Maintained denylist (start empty) + manual monitoring note |
+| Outlook | Proxy from live results trajectory (not transcript NLP yet) |
+| Compound runway | Market cap + growth |
 
-## What you get
-
-- **57-parameter stress-test** across 11 categories
-- **10 hard research gates** with pass / soft-pass / fail
-- Curated high-conviction universe (defence, power, EMS, specialty chem, digital gov, export mfg)
-- **Top 10 watchlist** with live Yahoo Finance enrichment (`SYMBOL.NS`)
-- Theme briefs aligned to Union Budget / Make in India / PLI / PM-KUSUM style policy drivers
-- CSV export + CLI
-
-## Quick start
+## Run
 
 ```bash
-# Terminal 1 — API
-bash scripts/start-backend.sh
-
-# Terminal 2 — UI
-bash scripts/start-frontend.sh
+bash scripts/start-backend.sh   # :8000
+bash scripts/start-frontend.sh  # :5173
 ```
-
-Open http://localhost:5173
-
-### CLI
 
 ```bash
-cd backend && python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cd ..
-python scripts/screen.py --top10 --csv /tmp/q10.csv
+# CLI live screen
+source backend/.venv/bin/activate
+python scripts/screen.py --min-score 7 --limit 20
+python scripts/screen.py --refresh --csv /tmp/q10.csv
 ```
 
-## Highest conviction (desk priors)
+## API
 
-| Company | Sector | Rating |
-| --- | --- | --- |
-| KEI Industries | Power Cables | ★★★★★ |
-| Kaynes Technology | EMS | ★★★★★ |
-| Data Patterns | Defence Electronics | ★★★★★ |
-| Himadri Speciality Chemical | Battery Materials | ★★★★★ |
-| Shakti Pumps | Solar & Agriculture | ★★★★★ |
+- `GET /api/screen?min_score=7&min_promoter=55&min_fii=5&require_all_hard_gates=true&refresh=false`
+- `GET /api/stocks/{SYMBOL}`
+- `GET /api/export.csv`
 
-See `docs/METHODOLOGY.md` and `docs/WINDOWS_SETUP.md`.
+## Notes
 
-## Disclaimer
-
-Educational research aid only — **not investment advice**. Ownership and results figures are approximate research snapshots. Always verify NSE/BSE filings and conference-call transcripts. Governance can change.
+- Universe ≈ 120 NSE names across policy themes + liquid compounders (input set only).
+- Educational research aid — not investment advice. Verify NSE/BSE filings.
+- Screener.in / Yahoo can lag or omit fields; missing critical fields → gate `unknown` / fail under strict mode.

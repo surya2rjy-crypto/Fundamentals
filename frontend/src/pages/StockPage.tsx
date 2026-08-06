@@ -8,7 +8,6 @@ import {
   formatPct,
   gateClass,
   scoreTone,
-  starsLabel,
   themeLabel,
 } from '../utils'
 
@@ -18,122 +17,135 @@ export default function StockPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  function load(refresh = false) {
     if (!symbol) return
     setLoading(true)
-    fetchStock(symbol)
+    fetchStock(symbol, refresh)
       .then(setData)
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    load(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol])
 
-  if (loading) return <div className="shell loading">Loading scorecard…</div>
+  if (loading) return <div className="shell loading">Loading live scorecard…</div>
   if (error) return <div className="shell error">{error}</div>
   if (!data) return null
 
-  const { profile, stress_test: st } = data
-  const o = profile.ownership
-  const r = profile.results
+  const s = data.profile
+  const st = data.stress_test
 
   return (
     <div className="shell detail-hero">
-      <Link className="muted" to="/watchlist">
-        ← Back to watchlist
+      <Link className="muted" to="/stress-test">
+        ← Back to live screen
       </Link>
       <div className="muted" style={{ marginTop: '0.75rem' }}>
-        {themeLabel(profile.theme)} · {profile.sector}
+        {themeLabel(s.theme)} · {s.sector} · mode {data.mode}
       </div>
-      <h1>{profile.name}</h1>
-      <p style={{ maxWidth: '46rem', color: 'var(--mist)' }}>{profile.thesis}</p>
+      <h1>{s.name}</h1>
+      <p style={{ maxWidth: '46rem', color: 'var(--mist)' }}>{st.why}</p>
 
-      <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
         <span className={`badge ${scoreTone(st.overall_score)}`}>
           Q10 {st.overall_score.toFixed(1)} · {st.grade}
         </span>
-        <span className="badge strong">{starsLabel(profile.stars)}</span>
-        <span className="badge elite">{st.multibagger_probability} multibagger odds</span>
+        <span className="badge elite">{st.multibagger_probability}</span>
         <span className={`gate ${gateClass(st.gates_passed === st.gates_total ? 'pass' : 'soft')}`}>
           Gates {st.gates_passed}/{st.gates_total}
         </span>
+        <button className="btn btn-ghost" type="button" onClick={() => load(true)}>
+          Refresh live
+        </button>
       </div>
 
       <div className="metric-strip">
         <div className="panel">
           <div className="label">Price</div>
-          <div className="value">{formatNumber(st.live.price, 2)}</div>
+          <div className="value">{formatNumber(s.price, 2)}</div>
         </div>
         <div className="panel">
           <div className="label">MCap Cr</div>
-          <div className="value">{formatNumber(st.live.market_cap_cr, 0)}</div>
-        </div>
-        <div className="panel">
-          <div className="label">PE</div>
-          <div className="value">{formatNumber(st.live.pe, 1)}</div>
-        </div>
-        <div className="panel">
-          <div className="label">ROE</div>
-          <div className="value">{formatPct(st.live.roe)}</div>
+          <div className="value">{formatNumber(s.market_cap_cr, 0)}</div>
         </div>
         <div className="panel">
           <div className="label">Promoter</div>
-          <div className="value">{formatPct(o.promoter_pct)}</div>
+          <div className="value">{formatPct(s.promoter_pct)}</div>
         </div>
         <div className="panel">
           <div className="label">FII</div>
-          <div className="value">{formatPct(o.fii_pct)}</div>
+          <div className="value">{formatPct(s.fii_pct)}</div>
+        </div>
+        <div className="panel">
+          <div className="label">DII Δ</div>
+          <div className="value">{formatDelta(s.dii_change_qoq)}</div>
+        </div>
+        <div className="panel">
+          <div className="label">Rev YoY</div>
+          <div className="value">{formatPct(s.revenue_growth_yoy)}</div>
         </div>
       </div>
 
       <div className="grid-2" style={{ marginBottom: '1.25rem' }}>
         <article className="panel">
-          <h3 style={{ marginTop: 0 }}>Ownership snapshot</h3>
+          <h3 style={{ marginTop: 0 }}>Live ownership</h3>
+          <div className="param-row">
+            <span>As of</span>
+            <strong>{s.shareholding_as_of || '—'}</strong>
+          </div>
           <div className="param-row">
             <span>Promoter</span>
             <strong>
-              {formatPct(o.promoter_pct)} ({formatDelta(o.promoter_change_qoq)})
+              {formatPct(s.promoter_pct)} ({formatDelta(s.promoter_change_qoq)})
             </strong>
           </div>
           <div className="param-row">
             <span>FII</span>
             <strong>
-              {formatPct(o.fii_pct)} ({formatDelta(o.fii_change_qoq)})
+              {formatPct(s.fii_pct)} ({formatDelta(s.fii_change_qoq)})
             </strong>
           </div>
           <div className="param-row">
             <span>DII</span>
             <strong>
-              {formatPct(o.dii_pct)} ({formatDelta(o.dii_change_qoq)})
+              {formatPct(s.dii_pct)} ({formatDelta(s.dii_change_qoq)})
             </strong>
           </div>
-          <p className="muted">{o.notes}</p>
+          {s.data_notes?.length > 0 && (
+            <p className="muted">{s.data_notes.join(' · ')}</p>
+          )}
         </article>
-
         <article className="panel">
-          <h3 style={{ marginTop: 0 }}>{r.quarter_label} results</h3>
+          <h3 style={{ marginTop: 0 }}>Live results</h3>
+          <div className="param-row">
+            <span>Quarter</span>
+            <strong>{s.latest_quarter || '—'}</strong>
+          </div>
           <div className="param-row">
             <span>Grade</span>
-            <strong>{r.results_grade}</strong>
+            <strong>{s.results_grade}</strong>
           </div>
           <div className="param-row">
             <span>Revenue YoY</span>
-            <strong>{formatPct(r.revenue_growth_yoy)}</strong>
+            <strong>{formatPct(s.revenue_growth_yoy)}</strong>
           </div>
           <div className="param-row">
             <span>EBITDA YoY</span>
-            <strong>{formatPct(r.ebitda_growth_yoy)}</strong>
+            <strong>{formatPct(s.ebitda_growth_yoy)}</strong>
           </div>
           <div className="param-row">
             <span>PAT YoY</span>
-            <strong>{formatPct(r.pat_growth_yoy)}</strong>
+            <strong>{formatPct(s.pat_growth_yoy)}</strong>
           </div>
-          <p className="muted">{r.order_book_comment}</p>
-          <p className="muted">{r.guidance_comment}</p>
         </article>
       </div>
 
       <div className="grid-2" style={{ marginBottom: '1.25rem' }}>
         <article className="panel">
-          <h3 style={{ marginTop: 0 }}>Hard research gates</h3>
+          <h3 style={{ marginTop: 0 }}>Hard gates (live)</h3>
           {st.hard_gates.map((g) => (
             <div key={g.id} className="param-row">
               <div>
@@ -147,78 +159,20 @@ export default function StockPage() {
           ))}
         </article>
         <article className="panel">
-          <h3 style={{ marginTop: 0 }}>Qualitative desk notes</h3>
-          <p>
-            <strong>Macro:</strong> {profile.macro_tailwind}
-          </p>
-          <p>
-            <strong>Management:</strong> {profile.management_quality}
-          </p>
-          <p>
-            <strong>Con call:</strong> {profile.con_call_outlook}
-          </p>
-          <p>
-            <strong>Governance:</strong> {profile.governance_note}
-          </p>
-          <p>
-            <strong>Moat:</strong> {profile.competitive_moat}
-          </p>
-          <p>
-            <strong>Why multibagger:</strong> {profile.why_multibagger}
-          </p>
-          <div className="chip-row">
-            {profile.policy_drivers.map((d) => (
-              <span key={d} className="chip">
-                {d}
-              </span>
-            ))}
-          </div>
-          {profile.risks.length > 0 && (
-            <>
-              <h4>Risks</h4>
-              <ul className="criteria-list">
-                {profile.risks.map((risk) => (
-                  <li key={risk}>
-                    <span className="check" style={{ color: 'var(--danger)' }}>
-                      !
-                    </span>
-                    <span>{risk}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <h3 style={{ marginTop: 0 }}>Category scores</h3>
+          {st.categories.map((cat) => (
+            <div key={cat.category} className="param-row">
+              <div>
+                <div>{cat.label}</div>
+                <div className="muted" style={{ fontSize: '0.82rem' }}>
+                  {cat.detail}
+                </div>
+              </div>
+              <strong>{cat.score.toFixed(1)}</strong>
+            </div>
+          ))}
         </article>
       </div>
-
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="section-head">
-          <div>
-            <h2>Category scorecard</h2>
-            <p>{st.summary}</p>
-          </div>
-        </div>
-        <div className="cat-grid">
-          {st.categories.map((cat) => (
-            <article key={cat.category} className="panel cat-card">
-              <h3>{cat.label}</h3>
-              <div className="score">{cat.score.toFixed(1)}</div>
-              <div className="score-bar" style={{ margin: '0.5rem 0 0.75rem' }}>
-                <span style={{ width: `${cat.score * 10}%` }} />
-              </div>
-              <div className="muted" style={{ fontSize: '0.82rem', marginBottom: '0.4rem' }}>
-                {cat.parameter_count} parameters
-              </div>
-              {cat.parameters.slice(0, 4).map((p) => (
-                <div key={p.id} className="param-row">
-                  <span>{p.name}</span>
-                  <strong>{p.score.toFixed(1)}</strong>
-                </div>
-              ))}
-            </article>
-          ))}
-        </div>
-      </section>
     </div>
   )
 }

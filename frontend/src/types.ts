@@ -14,34 +14,40 @@ export interface DeskSummary {
   tagline: string
   criteria: string[]
   parameter_count: number
-  watchlist_count: number
+  universe_size: number
   theme_count: number
-  highest_conviction: string[]
-  top10: string[]
+  mode: string
   disclaimer: string
 }
 
-export interface WatchlistItem {
-  rank: number
+export interface LiveStock {
   symbol: string
   name: string
   sector: string
   theme: ThemeId
-  stars: number
+  price: number | null
+  market_cap_cr: number | null
+  pe: number | null
+  pb: number | null
+  roe: number | null
+  debt_to_equity: number | null
+  profit_margin: number | null
+  free_cashflow_cr: number | null
+  revenue_growth_yoy: number | null
+  ebitda_growth_yoy: number | null
+  pat_growth_yoy: number | null
+  ebitda_margin: number | null
   results_grade: string
+  latest_quarter: string | null
   promoter_pct: number | null
   fii_pct: number | null
-  dii_change: number | null
-}
-
-export interface ThemeMeta {
-  id: ThemeId
-  title: string
-  headline: string
-  policy_backdrop: string
-  positive_points: string[]
-  best_names: string[]
-  structural_drivers: string[]
+  dii_pct: number | null
+  promoter_change_qoq: number | null
+  fii_change_qoq: number | null
+  dii_change_qoq: number | null
+  shareholding_as_of: string | null
+  data_ok: boolean
+  data_notes: string[]
 }
 
 export interface HardGateResult {
@@ -51,110 +57,52 @@ export interface HardGateResult {
   value: string
   requirement: string
   detail?: string
-}
-
-export interface ParameterScore {
-  id: string
-  name: string
-  category: string
-  score: number
-  weight: number
-  note: string
-  hard_gate: boolean
-  gate_status: GateStatus
+  live?: boolean
 }
 
 export interface CategoryScore {
   category: string
   label: string
   score: number
-  max_score: number
-  parameter_count: number
-  parameters: ParameterScore[]
+  detail?: string
 }
 
-export interface LiveMetrics {
-  price: number | null
-  market_cap_cr: number | null
-  pe: number | null
-  pb: number | null
-  roe: number | null
-  debt_to_equity: number | null
-  profit_margin: number | null
-  revenue_growth: number | null
-  earnings_growth: number | null
-  free_cashflow_cr: number | null
-  fetched: boolean
-  error?: string | null
-}
-
-export interface StressTestResult {
+export interface ScreenedStock {
+  rank: number
   symbol: string
   name: string
+  sector: string
   theme: ThemeId
-  stars: number
-  conviction: string
   overall_score: number
   grade: string
   gates_passed: number
   gates_total: number
   hard_gates: HardGateResult[]
   categories: CategoryScore[]
-  parameter_count: number
-  live: LiveMetrics
-  thesis: string
-  red_flags: string[]
+  stock: LiveStock
   multibagger_probability: string
-  summary: string
+  why: string
+  fails: string[]
 }
 
-export interface StressTestResponse {
+export interface ScreenResponse {
   generated_at: string
-  criteria_summary: string[]
-  parameter_count: number
+  universe_size: number
+  fetched: number
   screened: number
-  results: StressTestResult[]
+  passed_gates: number
+  criteria: string[]
+  results: ScreenedStock[]
   disclaimer: string
+  data_as_of_note: string
 }
 
-export interface StockDetail {
-  profile: {
-    symbol: string
-    name: string
-    sector: string
-    theme: ThemeId
-    stars: number
-    thesis: string
-    macro_tailwind: string
-    policy_drivers: string[]
-    ownership: {
-      promoter_pct: number | null
-      fii_pct: number | null
-      dii_pct: number | null
-      promoter_change_qoq: number | null
-      fii_change_qoq: number | null
-      dii_change_qoq: number | null
-      notes: string
-    }
-    results: {
-      quarter_label: string
-      revenue_growth_yoy: number | null
-      ebitda_growth_yoy: number | null
-      pat_growth_yoy: number | null
-      results_grade: string
-      order_book_comment: string
-      guidance_comment: string
-    }
-    management_quality: string
-    con_call_outlook: string
-    governance_note: string
-    competitive_moat: string
-    why_multibagger: string
-    risks: string[]
-    in_top10: boolean
-    top10_rank: number | null
-  }
-  stress_test: StressTestResult
+export interface ThemeMeta {
+  id: ThemeId
+  title: string
+  headline: string
+  policy_backdrop: string
+  structural_drivers: string[]
 }
 
 export interface ParameterCatalog {
@@ -172,4 +120,11 @@ export interface ParameterCatalog {
     }>
   }>
   hard_gates: Array<{ id: string; name: string; description: string }>
+  note?: string
+}
+
+export interface StockDetail {
+  profile: LiveStock
+  stress_test: ScreenedStock
+  mode: string
 }

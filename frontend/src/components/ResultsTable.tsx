@@ -1,15 +1,18 @@
 import { Link } from 'react-router-dom'
-import type { StressTestResult, WatchlistItem } from '../types'
-import { formatDelta, formatPct, gateClass, scoreTone, starsLabel, themeLabel } from '../utils'
+import type { ScreenedStock } from '../types'
+import { formatDelta, formatPct, gateClass, scoreTone, themeLabel } from '../utils'
 
 type Props = {
-  rows: Array<WatchlistItem & Partial<StressTestResult>>
-  showScore?: boolean
+  rows: ScreenedStock[]
 }
 
-export default function ResultsTable({ rows, showScore = false }: Props) {
+export default function ResultsTable({ rows }: Props) {
   if (!rows.length) {
-    return <div className="empty">No names match the current filters.</div>
+    return (
+      <div className="empty">
+        No names currently clear every live gate. Relax filters or refresh after new filings.
+      </div>
+    )
   }
 
   return (
@@ -24,55 +27,53 @@ export default function ResultsTable({ rows, showScore = false }: Props) {
             <th>Promoter</th>
             <th>FII</th>
             <th>DII Δ</th>
-            <th>Conviction</th>
-            {showScore && <th>Q10 Score</th>}
-            {showScore && <th>Gates</th>}
-            {showScore && <th>Multibagger</th>}
+            <th>Rev YoY</th>
+            <th>Score</th>
+            <th>Gates</th>
+            <th>Odds</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, idx) => (
-            <tr key={row.symbol}>
-              <td>{row.rank < 99 ? row.rank : idx + 1}</td>
-              <td>
-                <Link className="symbol-link" to={`/stock/${row.symbol}`}>
-                  {row.symbol}
-                </Link>
-                <div className="muted" style={{ fontSize: '0.85rem' }}>
-                  {row.name}
-                </div>
-              </td>
-              <td>{themeLabel(row.theme)}</td>
-              <td>{row.results_grade}</td>
-              <td>{formatPct(row.promoter_pct)}</td>
-              <td>{formatPct(row.fii_pct)}</td>
-              <td>{formatDelta(row.dii_change)}</td>
-              <td>{starsLabel(row.stars)}</td>
-              {showScore && (
+          {rows.map((row) => {
+            const s = row.stock
+            return (
+              <tr key={row.symbol}>
+                <td>{row.rank}</td>
                 <td>
-                  {row.overall_score != null ? (
-                    <span className={`badge ${scoreTone(row.overall_score)}`}>
-                      {row.overall_score.toFixed(1)} · {row.grade}
-                    </span>
-                  ) : (
-                    '—'
-                  )}
+                  <Link className="symbol-link" to={`/stock/${row.symbol}`}>
+                    {row.symbol}
+                  </Link>
+                  <div className="muted" style={{ fontSize: '0.85rem' }}>
+                    {row.name}
+                  </div>
                 </td>
-              )}
-              {showScore && (
+                <td>{themeLabel(row.theme)}</td>
+                <td>{s.results_grade}</td>
+                <td>{formatPct(s.promoter_pct)}</td>
                 <td>
-                  {row.gates_passed != null ? (
-                    <span className={`gate ${gateClass((row.gates_passed / (row.gates_total || 1)) >= 0.8 ? 'pass' : 'soft')}`}>
-                      {row.gates_passed}/{row.gates_total}
-                    </span>
-                  ) : (
-                    '—'
-                  )}
+                  {formatPct(s.fii_pct)}
+                  <div className="muted" style={{ fontSize: '0.75rem' }}>
+                    {formatDelta(s.fii_change_qoq)}
+                  </div>
                 </td>
-              )}
-              {showScore && <td>{row.multibagger_probability ?? '—'}</td>}
-            </tr>
-          ))}
+                <td>{formatDelta(s.dii_change_qoq)}</td>
+                <td>{formatPct(s.revenue_growth_yoy)}</td>
+                <td>
+                  <span className={`badge ${scoreTone(row.overall_score)}`}>
+                    {row.overall_score.toFixed(1)} · {row.grade}
+                  </span>
+                </td>
+                <td>
+                  <span
+                    className={`gate ${gateClass(row.gates_passed === row.gates_total ? 'pass' : 'soft')}`}
+                  >
+                    {row.gates_passed}/{row.gates_total}
+                  </span>
+                </td>
+                <td>{row.multibagger_probability}</td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>

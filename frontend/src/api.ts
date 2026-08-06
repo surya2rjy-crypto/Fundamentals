@@ -1,10 +1,9 @@
 import type {
   DeskSummary,
   ParameterCatalog,
+  ScreenResponse,
   StockDetail,
-  StressTestResponse,
   ThemeMeta,
-  WatchlistItem,
 } from './types'
 
 async function getJson<T>(path: string): Promise<T> {
@@ -20,10 +19,6 @@ export function fetchDesk(): Promise<DeskSummary> {
   return getJson('/api/desk')
 }
 
-export function fetchWatchlist(top10Only = false): Promise<{ items: WatchlistItem[]; count: number }> {
-  return getJson(`/api/watchlist?top10_only=${top10Only}`)
-}
-
 export function fetchThemes(): Promise<{ themes: ThemeMeta[] }> {
   return getJson('/api/themes')
 }
@@ -32,24 +27,34 @@ export function fetchParameters(): Promise<ParameterCatalog> {
   return getJson('/api/parameters')
 }
 
-export function fetchStressTest(opts: {
+export function runScreen(opts: {
   minScore?: number
-  top10Only?: boolean
-  refresh?: boolean
+  limit?: number
   theme?: string
-}): Promise<StressTestResponse> {
+  refresh?: boolean
+  requireAllHardGates?: boolean
+  allowSoftPass?: boolean
+  minPromoter?: number
+  minFii?: number
+  policyThemesOnly?: boolean
+}): Promise<ScreenResponse> {
   const params = new URLSearchParams()
-  params.set('min_score', String(opts.minScore ?? 0))
-  if (opts.top10Only) params.set('top10_only', 'true')
+  params.set('min_score', String(opts.minScore ?? 7))
+  params.set('limit', String(opts.limit ?? 25))
+  params.set('require_all_hard_gates', String(opts.requireAllHardGates ?? true))
+  params.set('allow_soft_pass', String(opts.allowSoftPass ?? true))
+  params.set('min_promoter', String(opts.minPromoter ?? 55))
+  params.set('min_fii', String(opts.minFii ?? 5))
+  params.set('policy_themes_only', String(opts.policyThemesOnly ?? true))
   if (opts.refresh) params.set('refresh', 'true')
   if (opts.theme) params.set('theme', opts.theme)
-  return getJson(`/api/stress-test?${params.toString()}`)
+  return getJson(`/api/screen?${params.toString()}`)
 }
 
 export function fetchStock(symbol: string, refresh = false): Promise<StockDetail> {
   return getJson(`/api/stocks/${encodeURIComponent(symbol)}?refresh=${refresh}`)
 }
 
-export function exportCsvUrl(top10Only = false): string {
-  return `/api/export.csv?top10_only=${top10Only}&min_score=0`
+export function exportCsvUrl(minScore = 0): string {
+  return `/api/export.csv?min_score=${minScore}&require_all_hard_gates=true`
 }

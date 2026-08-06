@@ -2,8 +2,8 @@ import { NavLink, Outlet } from 'react-router-dom'
 
 const links = [
   { to: '/', label: 'Home' },
-  { to: '/watchlist', label: 'Top 10' },
-  { to: '/stress-test', label: 'Stress-Test' },
+  { to: '/watchlist', label: 'Gate-passers' },
+  { to: '/stress-test', label: 'Live Screen' },
   { to: '/themes', label: 'Themes' },
   { to: '/gates', label: '50+ Params' },
 ]

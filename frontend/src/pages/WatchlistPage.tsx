@@ -1,47 +1,56 @@
 import { useEffect, useState } from 'react'
-import { exportCsvUrl, fetchStressTest, fetchWatchlist } from '../api'
+import { exportCsvUrl, runScreen } from '../api'
 import ResultsTable from '../components/ResultsTable'
-import type { StressTestResult, WatchlistItem } from '../types'
+import type { ScreenedStock } from '../types'
 
 export default function WatchlistPage() {
-  const [items, setItems] = useState<Array<WatchlistItem & Partial<StressTestResult>>>([])
+  const [items, setItems] = useState<ScreenedStock[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [generatedAt, setGeneratedAt] = useState('')
 
-  useEffect(() => {
+  function load(refresh = false) {
     setLoading(true)
-    Promise.all([fetchWatchlist(true), fetchStressTest({ minScore: 0, top10Only: true })])
-      .then(([wl, st]) => {
-        const bySym = new Map(st.results.map((r) => [r.symbol, r]))
-        const merged: Array<WatchlistItem & Partial<StressTestResult>> = wl.items.map((item) => {
-          const scored = bySym.get(item.symbol)
-          return scored ? { ...item, ...scored } : item
-        })
-        merged.sort((a, b) => (a.rank || 99) - (b.rank || 99))
-        setItems(merged)
+    setError(null)
+    runScreen({ minScore: 0, limit: 10, requireAllHardGates: true, refresh })
+      .then((res) => {
+        setItems(res.results)
+        setGeneratedAt(res.generated_at)
       })
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    load(false)
   }, [])
 
   return (
     <div className="shell section">
       <div className="section-head">
         <div>
-          <h2>Top 10 watchlist</h2>
+          <h2>Current gate-passers</h2>
           <p>
-            1–3 year high-conviction set across defence, power, EMS and specialty chemicals —
-            stress-tested against the Q10 mandate.
+            Top names that clear the live hard gates right now. This is not a fixed Top 10 —
+            re-run after new shareholding/results and the set will change.
           </p>
         </div>
-        <a className="btn btn-ghost" href={exportCsvUrl(true)}>
-          Export CSV
-        </a>
+        <div className="cta-row">
+          <button className="btn btn-primary" type="button" onClick={() => load(true)} disabled={loading}>
+            {loading ? 'Screening…' : 'Refresh live'}
+          </button>
+          <a className="btn btn-ghost" href={exportCsvUrl(0)}>
+            Export CSV
+          </a>
+        </div>
       </div>
 
-      {loading && <div className="loading">Loading watchlist…</div>}
+      {generatedAt && (
+        <p className="muted">Generated {new Date(generatedAt).toLocaleString()}</p>
+      )}
       {error && <div className="error">{error}</div>}
-      {!loading && !error && <ResultsTable rows={items} showScore />}
+      {loading && <div className="loading">Fetching live shareholding + quarters…</div>}
+      {!loading && !error && <ResultsTable rows={items} />}
     </div>
   )
 }
