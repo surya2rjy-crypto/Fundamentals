@@ -475,9 +475,13 @@ def selected_gates_ok(
 ) -> bool:
     """Pass if the named gate subset clears (for individual criterion lists)."""
     ok_statuses = _ok_statuses(allow_soft=allow_soft)
-    wanted = {g for g in gates if g.id in gate_ids}
+    wanted = [g for g in gates if g.id in gate_ids]
     if not wanted:
         return False
     if require_all:
+        # every requested gate id must be present and ok
+        present = {g.id for g in wanted}
+        if not all(gid in present for gid in gate_ids):
+            return False
         return all(g.status in ok_statuses for g in wanted)
     return any(g.status in ok_statuses for g in wanted)
